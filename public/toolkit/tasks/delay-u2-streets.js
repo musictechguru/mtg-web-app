@@ -110,6 +110,11 @@ export default {
   },
 
   quickfire: [
+    // Any level: general delay knowledge, so retries bring in new questions.
+    { id: 'any-output-mix', level: 'any', prompt: 'Which Stereo Delay control sets how loud the repeats are?', options: ['Output Mix', 'Feedback', 'Deviation', 'Input'], explain: 'Output Mix sets the level of the delayed sound on each side.' },
+    { id: 'any-slapback', level: 'any', prompt: 'One short repeat of about 80–150 ms, as on 1950s rock ’n’ roll vocals, is called…', options: ['Slapback delay', 'Ping-pong delay', 'Dotted delay', 'Gated reverb'], explain: 'Slapback is a single quick repeat that thickens a voice without obvious echoes.' },
+    { id: 'any-ping-pong', level: 'any', prompt: 'A delay whose repeats bounce between the left and right speakers is a…', options: ['Ping-pong delay', 'Slapback delay', 'Tape echo', 'Reverse delay'], explain: 'Ping-pong delay sends each repeat to the opposite side.' },
+
     // Level 1: the dotted 1/8 and the controls that shape it.
     {
       id: 'l1-dotted-ms', level: 1,

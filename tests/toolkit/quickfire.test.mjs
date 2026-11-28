@@ -42,11 +42,24 @@ test('questions already seen give way to unseen level and any-level questions', 
   assert.equal(ids.filter(id => anyIds.has(id)).length, 3);
 });
 
-test('a big draw returns the whole level and any-level pool, never another level', () => {
+test('a big draw returns the level, any-level and earlier-level pools, each question once', () => {
   const ids = drawQuickFire(bank, { level: 2, bpm: 125, rng: mulberry32(3), count: 20 }).map(q => q.id);
-  assert.equal(ids.length, 9);
-  assert.equal(new Set(ids).size, 9);
-  assert.ok(ids.every(id => level2.has(id) || anyIds.has(id)));
+  assert.equal(ids.length, 14);
+  assert.equal(new Set(ids).size, 14);
+  assert.ok(ids.slice(0, 6).every(id => level2.has(id)), 'the level’s own questions come first');
+});
+
+test('once a level and the any-level questions are all seen, a retry draws unseen earlier-level questions', () => {
+  const seen = [...level2, ...anyIds];
+  const ids = drawQuickFire(bank, { level: 2, seen, bpm: 125, rng: mulberry32(5) }).map(q => q.id);
+  assert.equal(ids.length, 5);
+  assert.ok(ids.every(id => id.startsWith('l1')), ids.join(','));
+});
+
+test('a draw never uses questions from later levels', () => {
+  const seen = ['l1a', 'l1b', 'l1c', 'l1d', 'l1e', ...anyIds];
+  const ids = drawQuickFire(bank, { level: 1, seen, bpm: 125, rng: mulberry32(6), count: 20 }).map(q => q.id);
+  assert.ok(ids.every(id => !id.startsWith('l2')), ids.join(','));
 });
 
 test('a generated question is built with the task tempo', () => {

@@ -8,7 +8,7 @@ import plugins from '../../public/toolkit/plugins/index.js';
 import stereoDelay from '../../public/toolkit/plugins/stereo-delay.js';
 import { validateTask } from '../../public/toolkit/core/validate.js';
 import { resolveLevel } from '../../public/toolkit/core/levels.js';
-import { resolveQuestion } from '../../public/toolkit/core/quickfire.js';
+import { resolveQuestion, drawQuickFire } from '../../public/toolkit/core/quickfire.js';
 import { mulberry32 } from '../../public/toolkit/core/sources.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -62,6 +62,12 @@ test('the level-1 dotted-1/8 question is worked out from the task tempo', () => 
   const entry = u2.quickfire.find(q => q.level === 1 && typeof q.make === 'function');
   const q = resolveQuestion(entry, { bpm: 125, rng: mulberry32(1) });
   assert.equal(q.options[q.answer], '360 ms');
+});
+
+test('a second Quick-Fire on level 1 brings in new questions', () => {
+  const first = drawQuickFire(u2.quickfire, { level: 1, bpm: 125, rng: mulberry32(1) }).map(q => q.id);
+  const second = drawQuickFire(u2.quickfire, { level: 1, seen: first, bpm: 125, rng: mulberry32(2) }).map(q => q.id);
+  assert.ok(second.some(id => !first.includes(id)), `same questions again: ${second.join(', ')}`);
 });
 
 test('the 9/32 question gives 540 ms at 125 BPM', () => {

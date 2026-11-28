@@ -22,13 +22,19 @@ export function resolveQuestion(entry, { bpm, rng = Math.random } = {}) {
   };
 }
 
+// Order of preference: this level's unseen questions, unseen any-level ones, unseen questions
+// from earlier levels (so retries vary), then the same groups again among those already seen.
+// Questions from later levels are never used.
 export function drawQuickFire(bank, { level, seen = [], bpm, rng = Math.random, count = 5 } = {}) {
   const seenIds = new Set(seen);
+  const earlier = e => typeof e.level === 'number' && e.level < level;
   const groups = [
     bank.filter(e => e.level === level && !seenIds.has(e.id)),
     bank.filter(e => e.level === 'any' && !seenIds.has(e.id)),
+    bank.filter(e => earlier(e) && !seenIds.has(e.id)),
     bank.filter(e => e.level === level && seenIds.has(e.id)),
     bank.filter(e => e.level === 'any' && seenIds.has(e.id)),
+    bank.filter(e => earlier(e) && seenIds.has(e.id)),
   ];
   const picked = [];
   for (const group of groups) {
