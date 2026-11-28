@@ -12,7 +12,7 @@ export function pickValue(spec, rng) {
 
 export function parseSource(text) {
   const [id, pattern = 'sparse'] = String(text).split(':');
-  return { id, pattern };
+  return { kind: 'synth', id, pattern };
 }
 
 export function expandTarget(plugin, target = {}) {
@@ -51,8 +51,11 @@ export function resolveLevel(task, index, plugin, rng = Math.random) {
     bpm = min + Math.floor(rng() * (max - min + 1));
   }
 
-  let source = { id: task.source.id, pattern: task.source.pattern };
-  if (level.source) source = { ...level.source };
+  // The dry sound: one of Thor's audio files (at its own tempo) or a synth source.
+  let source = task.source.kind === 'file'
+    ? { kind: 'file', url: task.source.url }
+    : { kind: 'synth', id: task.source.id, pattern: task.source.pattern };
+  if (level.source) source = { kind: 'synth', ...level.source };
   else if (random.source) source = parseSource(pickValue(random.source, rng));
 
   return {

@@ -8,7 +8,8 @@ import { createProgress } from './core/progress.js';
 import { resolveLevel, startSettings } from './core/levels.js';
 import { expandKey, markAttempt, hintLines } from './core/marking.js';
 import { drawQuickFire } from './core/quickfire.js';
-import { renderSource, renderClick } from './core/sources.js';
+import { renderClick } from './core/sources.js';
+import { loadSource, connectPlayback } from './playback.js';
 import { renderPanel } from './panel.js';
 import { mountQuickFire } from './quickfire.js';
 import { mountYouTube } from './youtube.js';
@@ -29,7 +30,11 @@ export function initRecreate(root, api, deps = {}) {
   let view = null, yt = null, qf = null, ytStarting = false;
 
   // Leaving or starting other sound pauses the clip; leaving cancels a running Quick-Fire.
-  api.onStopAll(() => { if (yt && !ytStarting) yt.pause(); });
+  let stopCount = 0; // bumped by every stop, so a Play that was still loading can tell it was cancelled
+  api.onStopAll(() => {
+    stopCount++;
+    if (yt && !ytStarting) yt.pause();
+  });
   window.addEventListener('hashchange', cancelQuickFire);
   document.querySelectorAll('.seg.mode[data-for="fx"] button').forEach(b => b.addEventListener('click', cancelQuickFire));
 
@@ -76,7 +81,7 @@ export function initRecreate(root, api, deps = {}) {
     const task = tasks.find(t => t.id === id);
     const plugin = plugins[task.plugin];
     const ref = task.reference;
-    view = { task, plugin, level: 1, resolved: null, misses: 0, hearing: 'yours', click: true, engine: null, clickGain: null, starting: false };
+    view = { task, plugin, level: 1, resolved: null, misses: 0, hearing: 'yours', click: true, engine: null, playback: null, starting: false };
 
     root.innerHTML = `<div class="rec-view">
       <button class="rec-back">← All tasks</button>
@@ -170,9 +175,10 @@ export function initRecreate(root, api, deps = {}) {
     $('.rec-result').innerHTML = '';
   }
 
-  function buffer(ctx, key, make) {
+  function clickBuffer(ctx, bpm) {
+    const key = `click:${bpm}`;
     if (!buffers.has(key)) {
-      const data = make();
+      const data = renderClick({ bpm, sampleRate: ctx.sampleRate });
       const buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
       buf.copyToChannel(data, 0);
       buffers.set(key, buf);
@@ -181,56 +187,45 @@ export function initRecreate(root, api, deps = {}) {
   }
 
   async function togglePlay() {
-    const ctx = api.ac();
+    const ctx = api.ac(); // first, inside the tap, so iPhones and iPads unlock audio
     if (api.isPlaying('fxrec')) { api.stopAll(); return; }
     if (view.starting) return;
-    view.starting = true;
+    const current = view, r = view.resolved, stopsBefore = stopCount;
     const playButton = root.querySelector('.rec-play');
+    const msg = root.querySelector('.rec-msg');
+    current.starting = true;
     playButton.textContent = 'Loading…';
-    const current = view, r = view.resolved;
-    const source = buffer(ctx, `${r.source.id}:${r.source.pattern}:${r.bpm}`,
-      () => renderSource(r.source.id, { bpm: r.bpm, pattern: r.source.pattern, sampleRate: ctx.sampleRate }).data);
-    const clickBuffer = buffer(ctx, `click:${r.bpm}`, () => renderClick({ bpm: r.bpm, sampleRate: ctx.sampleRate }));
-    const engine = await view.plugin.createEngine(ctx);
-    current.starting = false;
-    if (view !== current || view.resolved !== r) { engine.dispose(); return; }
-
-    engine.set(view.hearing === 'mystery' ? r.target : view.panel.get(), r.bpm);
-    const src = ctx.createBufferSource();
-    src.buffer = source;
-    src.loop = true;
-    const clk = ctx.createBufferSource();
-    clk.buffer = clickBuffer;
-    clk.loop = true;
-    const clickGain = ctx.createGain();
-    clickGain.gain.value = view.click ? 0.6 : 0;
-    src.connect(engine.input);
-    engine.output.connect(ctx.destination);
-    clk.connect(clickGain).connect(ctx.destination);
-    const at = ctx.currentTime + 0.05;
-    src.start(at);
-    clk.start(at);
-
-    api.setCurrent({
-      tool: 'fxrec',
-      src: {
-        stop() {
-          for (const node of [src, clk]) { try { node.stop(); } catch { /* not started */ } }
-          engine.dispose();
-          clickGain.disconnect();
+    let engine = null, playback = null;
+    try {
+      const source = await loadSource(ctx, r.source, r.bpm, buffers);
+      engine = await current.plugin.createEngine(ctx);
+      // Leaving the tool, switching mode or changing level while loading cancels the start.
+      if (view !== current || current.resolved !== r || stopCount !== stopsBefore) { engine.dispose(); return; }
+      engine.set(current.hearing === 'mystery' ? r.target : current.panel.get(), r.bpm);
+      playback = connectPlayback(ctx, engine, { source, click: clickBuffer(ctx, r.bpm), clickOn: current.click });
+      playback.start(ctx.currentTime + 0.05);
+      api.setCurrent({
+        tool: 'fxrec',
+        src: { stop: () => playback.stop() },
+        onstop: () => {
+          if (view === current) {
+            current.engine = null;
+            current.playback = null;
+            playButton.textContent = 'Play';
+          }
         },
-      },
-      onstop: () => {
-        if (view === current) {
-          view.engine = null;
-          view.clickGain = null;
-          playButton.textContent = 'Play';
-        }
-      },
-    });
-    view.engine = engine;
-    view.clickGain = clickGain;
-    playButton.textContent = 'Stop';
+      });
+      current.engine = engine;
+      current.playback = playback;
+      playButton.textContent = 'Stop';
+    } catch (e) {
+      if (engine && !playback) engine.dispose();
+      msg.style.color = 'var(--bad)';
+      msg.textContent = `Couldn't start the sound. ${e.message}`;
+    } finally {
+      current.starting = false;
+      if (!current.engine && view === current) playButton.textContent = 'Play';
+    }
   }
 
   function setHearing(which) {
@@ -248,7 +243,7 @@ export function initRecreate(root, api, deps = {}) {
     b.classList.toggle('on', view.click);
     b.setAttribute('aria-pressed', String(view.click));
     b.textContent = `Click: ${view.click ? 'On' : 'Off'}`;
-    if (view.clickGain) view.clickGain.gain.setTargetAtTime(view.click ? 0.6 : 0, api.ac().currentTime, 0.02);
+    if (view.playback) view.playback.setClick(view.click);
   }
 
   function submit() {

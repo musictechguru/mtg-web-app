@@ -155,6 +155,19 @@ test('a reveal with no https source is an error', () => {
   assert.ok(hasMessage(validateTask(task, plugins).errors, 'reveal.sources'));
 });
 
+test('a task can use one of Thor\'s audio files as its dry sound', () => {
+  const task = validTask();
+  task.source = { kind: 'file', url: '/Audio/Audio_effect_quiz_audio/guitar-dry.mp3', bpm: 96 };
+  task.levels[4].random = { source: ['perc:sparse'] };
+  assert.deepEqual(validateTask(task, plugins).errors, []);
+});
+
+test('a task with an audio file cannot ask for a random tempo', () => {
+  const task = validTask();
+  task.source = { kind: 'file', url: '/Audio/Audio_effect_quiz_audio/guitar-dry.mp3', bpm: 96 };
+  assert.ok(hasMessage(validateTask(task, plugins).errors, 'levels[4].random.bpm'));
+});
+
 test('an unknown plugin is an error', () => {
   const task = validTask();
   task.plugin = 'space-echo';

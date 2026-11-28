@@ -44,7 +44,7 @@ test('level 4 is the two-delay setup: 540 ms left, 360 ms right at 125 BPM', () 
   const r = resolveLevel(u2, 3, stereoDelay, mulberry32(1));
   assert.equal(stereoDelay.delaySeconds(r.target, 'L', 125), 0.54);
   assert.equal(stereoDelay.delaySeconds(r.target, 'R', 125), 0.36);
-  assert.deepEqual(r.source, { id: 'clean-guitar', pattern: 'eighths' });
+  assert.deepEqual(r.source, { kind: 'synth', id: 'clean-guitar', pattern: 'eighths' });
   assert.ok(r.target['R.outputMix'] > r.target['L.outputMix'], 'right repeats louder than left');
 });
 

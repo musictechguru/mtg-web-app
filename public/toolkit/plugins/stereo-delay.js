@@ -335,7 +335,8 @@ async function createEngine(ctx, opts = {}) {
     }
   }
 
-  return { input, output, set, dispose };
+  // mixInput: sounds that should share the output limiter but skip the effect (the click).
+  return { input, mixInput: mixBus, output, set, dispose };
 }
 
 // Behaviours still waiting on docs/logic-plugins/stereo-delay-checklist.md. While this list is

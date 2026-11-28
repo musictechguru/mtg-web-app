@@ -35,7 +35,7 @@ function randomValues(spec) {
   return values;
 }
 
-function checkLevel(level, i, plugin, err, warn, startState) {
+function checkLevel(level, i, plugin, err, warn, startState, fileSource) {
   const at = `levels[${i}]`;
   if (!level || typeof level !== 'object') return err(at, 'is missing');
   if (!nonEmpty(level.name)) err(`${at}.name`, 'is empty');
@@ -59,6 +59,7 @@ function checkLevel(level, i, plugin, err, warn, startState) {
     if (key === 'bpm') {
       const ok = Array.isArray(spec) && spec.length === 2 && spec.every(Number.isInteger) && spec[0] >= 40 && spec[1] <= 240 && spec[0] <= spec[1];
       if (!ok) err(`${at}.random.bpm`, 'must be [min, max] in whole BPM within 40–240');
+      if (fileSource) err(`${at}.random.bpm`, "a task using an audio file can't change tempo");
       continue;
     }
     if (key === 'source') {
@@ -228,7 +229,7 @@ export function validateTask(task, plugins) {
   }
 
   if (!Array.isArray(task.levels) || task.levels.length !== 5) err('levels', 'needs exactly 5 levels');
-  else if (plugin) task.levels.forEach((level, i) => checkLevel(level, i, plugin, err, warn, startState));
+  else if (plugin) task.levels.forEach((level, i) => checkLevel(level, i, plugin, err, warn, startState, src.kind === 'file'));
 
   checkReveal(task.reveal, err);
   checkQuickFire(task.quickfire, err);

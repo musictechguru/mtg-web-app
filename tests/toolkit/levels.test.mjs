@@ -13,7 +13,15 @@ test('pair keys in a target set both sides, on top of the plugin defaults', () =
   assert.equal(r.target['R.feedback'], 30);
   assert.equal(r.target['L.outputMix'], 50, 'unset controls keep their defaults');
   assert.equal(r.bpm, 120);
-  assert.deepEqual(r.source, { id: 'clean-guitar', pattern: 'sparse' });
+  assert.deepEqual(r.source, { kind: 'synth', id: 'clean-guitar', pattern: 'sparse' });
+});
+
+test('a task with an audio file plays that file at its own tempo', () => {
+  const task = validTask();
+  task.source = { kind: 'file', url: '/Audio/Audio_effect_quiz_audio/guitar-dry.mp3', bpm: 96 };
+  const r = resolveLevel(task, 0, stereoDelay, mulberry32(1));
+  assert.deepEqual(r.source, { kind: 'file', url: '/Audio/Audio_effect_quiz_audio/guitar-dry.mp3' });
+  assert.equal(r.bpm, 96);
 });
 
 test('the plugin tidies the resolved target (Note grid follows the delay)', () => {
@@ -43,6 +51,7 @@ test('a random tempo is a whole BPM in range and a random source is a real sourc
     assert.ok(Number.isInteger(r.bpm) && r.bpm >= 90 && r.bpm <= 140, `bpm ${r.bpm}`);
     assert.ok(['clean-guitar', 'perc'].includes(r.source.id));
     assert.equal(r.source.pattern, 'sparse');
+    assert.equal(r.source.kind, 'synth');
   }
 });
 
