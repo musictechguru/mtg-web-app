@@ -83,6 +83,15 @@ await (async () => {
     report.e = { identical, pass: identical };
   }
 
-  report.pass = ['a', 'b', 'c', 'd', 'e'].every(k => report[k].pass);
+  {
+    // (f) A non-finite value (for example a NaN delay) is ignored rather than breaking the update.
+    const ctx = new OfflineAudioContext(2, SR, SR);
+    const eng = await sd.createEngine(ctx);
+    let threw = null;
+    try { eng.set({ ...sd.defaults(), ...base, 'L.delaySync': NaN }, 125); } catch (e) { threw = e.message; }
+    report.f = { threw, pass: threw === null };
+  }
+
+  report.pass = ['a', 'b', 'c', 'd', 'e', 'f'].every(k => report[k].pass);
   return JSON.stringify(report);
 })();

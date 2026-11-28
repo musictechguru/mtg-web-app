@@ -2,6 +2,8 @@
 // and grouping, drawn in the toolkit's own style. Knobs drag, take arrow keys and reset on
 // double-click; Stereo Link mirrors edits; Routing applies its preset.
 
+import { valueToPos, posToValue } from './core/knob.js';
+
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DRAG_PX = 150;
 const SWEEP = 270;
@@ -40,27 +42,14 @@ export function renderPanel(el, plugin, opts = {}) {
   const onGrid = (v, g) => Math.abs(v / g - Math.round(v / g)) <= EPS;
   const coarsestFit = v => [...grids].sort((a, b) => b.beats - a.beats).find(g => onGrid(v, g.beats) && Math.round(v / g.beats) >= 1);
 
-  // Knob position (0..1) for a value, and back. ms knobs are squared for finer short times,
-  // Hz is logarithmic, synced delay times move in steps of the side's Note grid.
+  // Knob range for a control: a synced delay time moves in steps of its side's Note grid.
+  // The position maths lives in core/knob.js.
   function range(p, s = state) {
     if (p.unit === 'beats') return [gridBeats(s[`${sideOf(p.id)}.note`]), p.max];
     return [p.min, p.max];
   }
-  function toPos(p, v) {
-    const [min, max] = range(p);
-    if (p.unit === 'ms') return Math.sqrt(Math.max(0, v - min) / (max - min));
-    if (p.unit === 'Hz') return Math.log(v / min) / Math.log(max / min);
-    return (v - min) / (max - min);
-  }
-  function fromPos(p, pos) {
-    const [min, max] = range(p);
-    pos = Math.min(1, Math.max(0, pos));
-    if (p.unit === 'ms') return Math.round(min + (max - min) * pos * pos);
-    if (p.unit === 'Hz') return Math.round(min * Math.pow(max / min, pos));
-    if (p.unit === 'beats') return min + Math.round((pos * (max - min)) / min) * min;
-    const step = p.step || 1;
-    return min + Math.round((pos * (max - min)) / step) * step;
-  }
+  const toPos = (p, v) => valueToPos(p, v, range(p));
+  const fromPos = (p, pos) => posToValue(p, pos, range(p));
   const stepOf = p => (p.unit === 'beats' ? gridBeats(state[`${sideOf(p.id)}.note`]) : p.step || 1);
 
   function clampNumber(p, v) {

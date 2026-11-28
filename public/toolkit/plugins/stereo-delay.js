@@ -294,6 +294,7 @@ async function createEngine(ctx, opts = {}) {
   let primed = false;
 
   function apply(param, value) {
+    if (!Number.isFinite(value)) return; // a broken value keeps the last good one
     if (primed) param.setTargetAtTime(value, ctx.currentTime, 0.02);
     else param.value = value;
   }
