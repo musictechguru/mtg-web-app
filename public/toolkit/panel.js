@@ -12,9 +12,10 @@ let uid = 0;
 
 // PROVISIONAL: Logic shows notes and dots around its Delay Time knob; the exact set is on
 // Thor's checklist. Picking one resets Deviation, as Apple's guide says.
-const NOTE_CHIPS = [
+export const NOTE_CHIPS = [
   [0.25, '1/16', '1/16'], [0.5, '1/8', '1/8'], [1, '1/4', '1/4'], [2, '1/2', '1/2'], [4, '1/1', '1/1'],
   [0.375, '1/16.', '1/16 dotted'], [0.75, '1/8.', '1/8 dotted'], [1.5, '1/4.', '1/4 dotted'], [3, '1/2.', '1/2 dotted'],
+  [1 / 6, '1/16T', '1/16 triplet'], [1 / 3, '1/8T', '1/8 triplet'], [2 / 3, '1/4T', '1/4 triplet'],
 ];
 
 function arcPath(fraction) {

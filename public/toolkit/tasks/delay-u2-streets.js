@@ -93,6 +93,7 @@ export default {
       exact: ['delaySync'],
       tolerance: { feedback: 10, outputMix: 10 },
       locked: LOCK_LINKED,
+      hint: 'If the repeats fit neither a straight nor a dotted note, try the triplet chips: 1/8T puts three repeats in each beat.',
     },
   ],
 
