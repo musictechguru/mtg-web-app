@@ -1,7 +1,18 @@
 // Quick-Fire 5 UI: five timed multiple-choice questions after a Recreate level.
 // Shared so the Compressor and Mix trainers can use it later.
 
+import { createSessionSetting } from './core/settings.js';
+
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// "More time" lasts for the session even where storage is blocked (managed school browsers).
+const moreTimeSettings = new WeakMap();
+const NO_STORE = {};
+function moreTimeSetting(store) {
+  const owner = store || NO_STORE;
+  if (!moreTimeSettings.has(owner)) moreTimeSettings.set(owner, createSessionSetting(store, 'qfMoreTime', false));
+  return moreTimeSettings.get(owner);
+}
 
 export function mountQuickFire(el, { questions, store, onDone }) {
   const timers = new Set();
@@ -10,7 +21,8 @@ export function mountQuickFire(el, { questions, store, onDone }) {
     timers.add(t);
   };
   const clearAll = () => { for (const t of timers) clearTimeout(t); timers.clear(); };
-  const moreTime = () => !!(store && store.get('qfMoreTime', false));
+  const setting = moreTimeSetting(store);
+  const moreTime = () => !!setting.get();
   const seconds = () => (moreTime() ? 15 : 10);
 
   let index = 0, score = 0, locked = false;
@@ -23,7 +35,7 @@ export function mountQuickFire(el, { questions, store, onDone }) {
       <p class="small qf-rule">${questions.length} questions, ${seconds()} seconds each. Tap an answer before the bar runs out.</p>
       <button class="pri qf-start">Start Quick-Fire 5</button></div>`;
     el.querySelector('.qf-more').onclick = e => {
-      if (store) store.set('qfMoreTime', !moreTime());
+      setting.set(!moreTime());
       e.currentTarget.classList.toggle('on', moreTime());
       e.currentTarget.setAttribute('aria-pressed', String(moreTime()));
       el.querySelector('.qf-rule').textContent = `${questions.length} questions, ${seconds()} seconds each. Tap an answer before the bar runs out.`;
