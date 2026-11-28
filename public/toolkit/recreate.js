@@ -46,17 +46,46 @@ export function initRecreate(root, api, deps = {}) {
     if (again) again.hidden = false;
   }
 
+  // Leaving a task view stops its sound, clip and Quick-Fire. With no task open there is nothing
+  // of ours playing, so other tools' sound is left alone.
   function cleanup() {
+    if (!view) return;
     api.stopAll();
     cancelQuickFire();
     if (yt) { yt.destroy(); yt = null; }
     view = null;
   }
 
+  // Show the Effects modes in one go, without stopping other tools' sound.
+  function selectMode(mode) {
+    const seg = document.querySelector('.seg.mode[data-for="fx"]');
+    if (!seg) return;
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+    const panes = { rec: 'fxRec', train: 'fxTrain', ref: 'fxRef' };
+    for (const [m, paneId] of Object.entries(panes)) {
+      const pane = document.getElementById(paneId);
+      if (pane) pane.hidden = m !== mode;
+    }
+  }
+
+  // Recreate only appears when a visitor has a task to see: drafts stay hidden on the live site,
+  // so until a task is live the trainer keeps opening on Trainer.
+  function showMode() {
+    const seg = document.querySelector('.seg.mode[data-for="fx"]');
+    const recButton = seg && seg.querySelector('[data-m="rec"]');
+    const lead = document.getElementById('fxRecLead');
+    const current = seg && seg.querySelector('.on') && seg.querySelector('.on').dataset.m;
+    const any = visibleTasks(tasks, loc, plugins).length > 0;
+    if (recButton) recButton.hidden = !any;
+    if (lead) lead.hidden = !any;
+    if (any && current === 'train') selectMode('rec');
+    if (!any && current === 'rec') selectMode('train');
+  }
+
   // ---------- Task list ----------
   function showList() {
     cleanup();
-    const list = visibleTasks(tasks, loc);
+    const list = visibleTasks(tasks, loc, plugins);
     root.innerHTML = `<div class="rec-list">${list.length ? list.map(cardHtml).join('') : '<p class="small">No tasks yet.</p>'}</div>`;
     root.querySelectorAll('[data-task]').forEach(b => b.addEventListener('click', () => openTask(b.dataset.task)));
   }
@@ -330,8 +359,12 @@ export function initRecreate(root, api, deps = {}) {
     });
   }
 
+  showMode();
   showList();
 }
 
 const root = document.getElementById('fxRec');
-if (root && window.MTGToolkit) initRecreate(root, window.MTGToolkit);
+if (root && window.MTGToolkit && !root.dataset.ready) {
+  root.dataset.ready = '1';
+  initRecreate(root, window.MTGToolkit);
+}

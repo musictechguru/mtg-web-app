@@ -286,10 +286,10 @@ html.embed .side{display:none}html.embed .shell{display:block}html.embed main{ma
 </section>
 
 <section class="tool" id="t-fx">
-<div class="hero"><h2>Effects trainer</h2><p class="lead">Learn to recognise effects by ear: reverb, delay, chorus, flanger, phaser, distortion, tremolo, auto-pan and auto-wah. Recreate the sound of famous records with Logic's own plugins, test yourself in Trainer, or build your own chain in the Effects rack.</p></div>
-<div class="seg mode" data-for="fx" style="max-width:560px;margin-bottom:16px"><button data-m="rec" class="on">Recreate the sound</button><button data-m="train">Trainer</button><button data-m="ref">Effects rack</button></div>
-<div id="fxRec"><p class="small">Loading tasks…</p></div>
-<div id="fxTrain" hidden></div>
+<div class="hero"><h2>Effects trainer</h2><p class="lead">Learn to recognise effects by ear: reverb, delay, chorus, flanger, phaser, distortion, tremolo, auto-pan and auto-wah. Test yourself in Trainer, or build your own chain in the Effects rack.<span id="fxRecLead" hidden> In Recreate the sound, match the effect on a famous record using a panel laid out like Logic's.</span></p></div>
+<div class="seg mode" data-for="fx" style="max-width:560px;margin-bottom:16px"><button data-m="rec" hidden>Recreate the sound</button><button data-m="train" class="on">Trainer</button><button data-m="ref">Effects rack</button></div>
+<div id="fxRec" hidden></div>
+<div id="fxTrain"></div>
 <div id="fxRef" hidden>
 <div class="card"><div class="row" style="margin-bottom:12px"><button class="pri" id="fxPlay">Play</button><select id="fxSrc" aria-label="Source"><option value="riff">Guitar riff</option><option value="vocal">Vocal phrase</option><option value="drums">Drum loop</option></select><span class="small">Effects run in the order shown, left to right.</span></div>
 <div class="mixer" id="fxRack" style="flex-wrap:wrap"></div></div>
