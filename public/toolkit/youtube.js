@@ -35,9 +35,14 @@ function loadApi() {
   return apiPromise;
 }
 
-export function mountYouTube(el, { id, start = null, artist, song, onPlay, timeoutMs = 8000 }) {
+// A PLAYING report this soon after the trainer paused the clip is stale (the player was still
+// starting), so it is paused again rather than treated as the student pressing play.
+const STALE_MS = 1500;
+
+export function mountYouTube(el, { id, start = null, artist, song, onPlay, timeoutMs = 8000, clock = () => Date.now() }) {
   const title = `${artist} – ${song}`;
   let player = null, ready = false, finished = false, watchdog = null;
+  let wanted = false, pausedAt = -Infinity; // does the student still want the clip playing?
 
   const stopPlayer = () => {
     clearTimeout(watchdog);
@@ -64,6 +69,7 @@ export function mountYouTube(el, { id, start = null, artist, song, onPlay, timeo
 
   el.innerHTML = `<button class="rec-clip-play">▶ Play the clip ${start == null ? 'from the start' : `from ${formatTime(start)}`}</button>`;
   el.querySelector('button').addEventListener('click', async () => {
+    wanted = true;
     el.innerHTML = '<div class="rec-clip-frame"><div></div></div>';
     watchdog = setTimeout(fallback, timeoutMs);
     let YT;
@@ -74,17 +80,23 @@ export function mountYouTube(el, { id, start = null, artist, song, onPlay, timeo
       videoId: id,
       width: '100%',
       height: '100%',
-      playerVars: { start: start ?? 0, rel: 0, playsinline: 1, autoplay: 1 },
+      playerVars: { start: start ?? 0, rel: 0, playsinline: 1 },
       events: {
         onReady: e => {
           if (finished) return;
           clearTimeout(watchdog);
           ready = true;
-          e.target.playVideo();
+          if (wanted) e.target.playVideo();
         },
         onError: () => fallback(),
         onStateChange: e => {
-          if (e.data === YT.PlayerState.PLAYING && onPlay) onPlay();
+          if (e.data !== YT.PlayerState.PLAYING) return;
+          if (!wanted && clock() - pausedAt < STALE_MS) {
+            try { (e.target || player).pauseVideo(); } catch { /* player already gone */ }
+            return;
+          }
+          wanted = true;
+          if (onPlay) onPlay();
         },
       },
     });
@@ -92,6 +104,8 @@ export function mountYouTube(el, { id, start = null, artist, song, onPlay, timeo
 
   return {
     pause() {
+      wanted = false;
+      pausedAt = clock();
       if (!ready || !player) return;
       try { player.pauseVideo(); } catch { /* player already gone */ }
     },
