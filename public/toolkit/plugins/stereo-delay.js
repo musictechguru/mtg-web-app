@@ -170,6 +170,167 @@ function clampLoop(fbL, fbR, cfLR, cfRL) {
   return [fbL * k, fbR * k, cfLR * k, cfRL * k];
 }
 
+// Provisional Input menu law: how much of the left and right input each side's delay hears.
+const INPUT_GAINS = {
+  Off: [0, 0],
+  Left: [1, 0],
+  Right: [0, 1],
+  'L + R': [0.5, 0.5],
+  'L − R': [0.5, -0.5],
+};
+
+// Output safety: unchanged up to |x| = 0.8, then a smooth curve that never passes ±1.
+const LIMIT_RANGE = 4;
+function limiterCurve(points = 4097) {
+  const curve = new Float32Array(points);
+  for (let i = 0; i < points; i++) {
+    const x = ((i / (points - 1)) * 2 - 1) * LIMIT_RANGE;
+    const a = Math.abs(x);
+    curve[i] = a <= 0.8 ? x : Math.sign(x) * (0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2));
+  }
+  return curve;
+}
+
+// Browsers can add a render block of latency to every pass round a feedback loop (Chrome adds
+// 128 frames), which would make each repeat late. Measure it once per sample rate so the loop's
+// delay can be shortened by exactly that much.
+const loopLatencyCache = {};
+async function loopLatencyFrames(sampleRate) {
+  if (sampleRate in loopLatencyCache) return loopLatencyCache[sampleRate];
+  const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+  const frames = 8192, period = 1024;
+  const ctx = new Offline(1, frames, sampleRate);
+  const buf = ctx.createBuffer(1, frames, sampleRate);
+  buf.getChannelData(0)[0] = 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const sum = ctx.createGain(), delay = ctx.createDelay(1), fb = ctx.createGain();
+  delay.delayTime.value = period / sampleRate;
+  fb.gain.value = 0.5;
+  src.connect(sum).connect(delay).connect(fb).connect(sum);
+  delay.connect(ctx.destination);
+  src.start(0);
+  const d = (await ctx.startRendering()).getChannelData(0);
+  const firstPeakAfter = from => {
+    for (let i = from; i < d.length; i++) if (Math.abs(d[i]) > 0.1) return i;
+    return -1;
+  };
+  const first = firstPeakAfter(period - 8);
+  const second = firstPeakAfter(first + 8);
+  const extra = first >= 0 && second >= 0 ? Math.max(0, second - first - period) : 0;
+  loopLatencyCache[sampleRate] = extra;
+  return extra;
+}
+
+async function createEngine(ctx, opts = {}) {
+  const maxDelayMs = paramMap['L.delayMs'].max;
+  const maxDelaySeconds = opts.maxDelaySeconds || Math.max(6.1, maxDelayMs / 1000 + 0.1);
+  const nyquist = ctx.sampleRate / 2;
+  const loopExtra = (opts.loopLatencyFrames ?? (await loopLatencyFrames(ctx.sampleRate))) / ctx.sampleRate;
+  const minLoopDelay = 128 / ctx.sampleRate;
+
+  const input = ctx.createGain();
+  input.channelCount = 2;
+  input.channelCountMode = 'explicit';
+  input.channelInterpretation = 'speakers';
+  const splitter = ctx.createChannelSplitter(2);
+  input.connect(splitter);
+
+  const dry = ctx.createGain();
+  const mixBus = ctx.createGain();
+  mixBus.channelCount = 2;
+  mixBus.channelCountMode = 'explicit';
+  input.connect(dry).connect(mixBus);
+
+  const merger = ctx.createChannelMerger(2);
+  merger.connect(mixBus);
+
+  const pre = ctx.createGain();
+  pre.gain.value = 1 / LIMIT_RANGE;
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = limiterCurve();
+  mixBus.connect(pre).connect(shaper);
+  const output = shaper;
+
+  // Each side: the first echo comes from `first` (outside any loop, so it is exact). Repeats
+  // circulate through `loopDelay`, shortened by the measured loop latency. Both feed the cut
+  // filters, so every repeat is filtered once more than the one before.
+  const side = {};
+  for (const [x, index] of [['L', 0], ['R', 1]]) {
+    const fromL = ctx.createGain(), fromR = ctx.createGain(), inSum = ctx.createGain();
+    splitter.connect(fromL, 0);
+    splitter.connect(fromR, 1);
+    fromL.connect(inSum);
+    fromR.connect(inSum);
+    const first = ctx.createDelay(maxDelaySeconds);
+    const loopIn = ctx.createGain();
+    const loopDelay = ctx.createDelay(maxDelaySeconds);
+    const tapSum = ctx.createGain();
+    const lowCut = ctx.createBiquadFilter();
+    lowCut.type = 'highpass';
+    lowCut.Q.value = Math.SQRT1_2;
+    const highCut = ctx.createBiquadFilter();
+    highCut.type = 'lowpass';
+    highCut.Q.value = Math.SQRT1_2;
+    const feedback = ctx.createGain(), crossfeed = ctx.createGain(), mix = ctx.createGain();
+    inSum.connect(first).connect(tapSum);
+    loopIn.connect(loopDelay).connect(tapSum);
+    tapSum.connect(lowCut).connect(highCut);
+    highCut.connect(feedback).connect(loopIn);
+    highCut.connect(mix).connect(merger, 0, index);
+    highCut.connect(crossfeed);
+    side[x] = { fromL, fromR, inSum, first, loopIn, loopDelay, tapSum, lowCut, highCut, feedback, crossfeed, mix };
+  }
+  side.L.crossfeed.connect(side.R.loopIn);
+  side.R.crossfeed.connect(side.L.loopIn);
+
+  const nodes = [input, splitter, dry, mixBus, merger, pre, shaper,
+    ...Object.values(side).flatMap(s => Object.values(s))];
+  let primed = false;
+
+  function apply(param, value) {
+    if (primed) param.setTargetAtTime(value, ctx.currentTime, 0.02);
+    else param.value = value;
+  }
+
+  function set(settings, bpm) {
+    const s = { ...defaults(), ...settings };
+    const signed = (x, concept, phase) => (s[`${x}.${concept}`] / 100) * (s[`${x}.${phase}`] ? -1 : 1);
+    const [fbL, fbR, cfLR, cfRL] = clampLoop(
+      signed('L', 'feedback', 'feedbackPhase'),
+      signed('R', 'feedback', 'feedbackPhase'),
+      signed('L', 'crossfeed', 'crossfeedPhase'),
+      signed('R', 'crossfeed', 'crossfeedPhase')
+    );
+    const loop = { L: [fbL, cfLR], R: [fbR, cfRL] };
+    for (const x of ['L', 'R']) {
+      const n = side[x];
+      const [gainL, gainR] = INPUT_GAINS[s[`${x}.input`]] || INPUT_GAINS.Off;
+      apply(n.fromL.gain, gainL);
+      apply(n.fromR.gain, gainR);
+      const seconds = Math.min(maxDelaySeconds - 0.01, Math.max(0, delaySeconds(s, x, bpm)));
+      apply(n.first.delayTime, seconds);
+      apply(n.loopDelay.delayTime, Math.max(minLoopDelay, seconds - loopExtra));
+      const lowCutParam = paramMap[`${x}.lowCut`], highCutParam = paramMap[`${x}.highCut`];
+      // A cut at its end stop is off, so the filter passes everything.
+      apply(n.lowCut.frequency, s[`${x}.lowCut`] <= lowCutParam.min ? 0 : s[`${x}.lowCut`]);
+      apply(n.highCut.frequency, s[`${x}.highCut`] >= highCutParam.max ? nyquist : Math.min(nyquist, s[`${x}.highCut`]));
+      apply(n.feedback.gain, loop[x][0]);
+      apply(n.crossfeed.gain, loop[x][1]);
+      apply(n.mix.gain, s[`${x}.outputMix`] / 100);
+    }
+    primed = true;
+  }
+
+  function dispose() {
+    for (const node of nodes) {
+      try { node.disconnect(); } catch { /* already disconnected */ }
+    }
+  }
+
+  return { input, output, set, dispose };
+}
+
 const stereoDelay = {
   id: 'stereo-delay',
   name: 'Stereo Delay',
@@ -188,6 +349,7 @@ const stereoDelay = {
   outputMixFor,
   normalise,
   clampLoop,
+  createEngine,
 };
 
 export default stereoDelay;
