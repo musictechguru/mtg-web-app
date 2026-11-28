@@ -1,32 +1,98 @@
 # Student Toolkit (Studio Trainers): handover
 
-Added 25 Nov 2026. Nothing has been committed or deployed.
+The first toolkit was added on 25 Nov 2026. The Effects trainer's "Recreate the sound" mode was added on 28 Nov 2026, on branch `feat/fx-recreate-the-sound`. Neither has been deployed yet.
 
-## What was added
-- `public/student-toolkit.html`: one self-contained page (HTML/CSS/JS, no external audio files) with 11 tools:
-  `#ear` EQ ear trainer, `#comp` compressor trainer, `#gate` noise gate trainer, `#synth` synth trainer,
-  `#mix` mixing trainer, `#delay` delay trainer, `#freq` frequency trainer, `#terms` terminology checker,
-  `#keys` Logic Pro shortcuts (Logic 13 vs 10–12 decks), `#samp` sampler trainer (quiz + hands-on sampler with loop challenge),
-  `#fx` effects trainer (listen-and-name quiz + 9-effect rack).
-  - All audio is synthesised in the browser with the Web Audio API (demo songs, gate mic sources, delay/frequency tests).
-  - `?embed=1` hides the toolkit's own sidebar for use inside the app; the URL hash selects the tool.
-  - Terminology checker uses 273 terms extracted from `public/Music_Tech_Dictionary_COMPLETE.md` (embedded as a JSON array, `const DICT`).
-  - Progress and best scores are stored in `localStorage` (keys prefixed `mtg_`), not Supabase.
-- `src/components/StudioTrainerFrame.jsx`: back button + title + iframe of `/student-toolkit.html?embed=1#<tool>`.
-- `src/App.jsx` (about 36 added lines):
-  - `STUDIO_TRAINERS` array (near the lazy imports) and a lazy import of `StudioTrainerFrame`.
-  - Deep links: `?quiz=trainer_<tool>` (e.g. `?quiz=trainer_mix`) opens that trainer.
-  - New "Studio Trainers" sidebar section after the 24-Week Revision Planner button.
-  - New `activeItem.type === 'studio_trainer'` render branch before `timetable_builder`.
+## Where the source lives
+
+**`public/student-toolkit.html` in this repo is the only source of the toolkit.** The Claude artifact "Music Tech Guru Student Toolkit" was an earlier editable copy and is now retired; it's been left as it was, not deleted. Don't edit the artifact and paste it over the repo file: that would wipe out the Recreate mode, the `window.MTGToolkit` bridge and the module tag that loads `toolkit/recreate.js`.
+
+## What the toolkit has
+
+`public/student-toolkit.html` is one page (HTML, CSS and JS) with 11 tools:
+- `#ear`: EQ ear trainer
+- `#comp`: compressor trainer
+- `#gate`: noise gate trainer
+- `#synth`: synth trainer
+- `#mix`: mixing trainer
+- `#delay`: delay trainer
+- `#freq`: frequency trainer
+- `#terms`: terminology checker
+- `#keys`: Logic Pro shortcuts (Logic 13 vs 10–12 decks)
+- `#samp`: sampler trainer (quiz, plus a hands-on sampler with a loop challenge)
+- `#fx`: effects trainer, with three modes:
+  - **Recreate the sound** (new, and the mode it opens on);
+  - **Trainer** (a listen-and-name quiz);
+  - **Effects rack** (nine effects).
+
+Some general points:
+- All audio is synthesised in the browser with the Web Audio API.
+- `?embed=1` hides the toolkit's own sidebar for use inside the app. The URL hash selects the tool.
+- The terminology checker uses 273 terms from `public/Music_Tech_Dictionary_COMPLETE.md` (`const DICT` in the page).
+- Progress and best scores are stored in `localStorage` (keys start with `mtg_`), not Supabase. Recreate progress is saved as `mtg_rec_<taskId>`.
+
+In the app:
+- `src/components/StudioTrainerFrame.jsx` shows the iframe. It allows `autoplay; fullscreen; encrypted-media; picture-in-picture`, so the YouTube clip can play inside it.
+- `src/App.jsx` has the `STUDIO_TRAINERS` list, the `?quiz=trainer_<tool>` deep links and the "Studio Trainers" sidebar section.
+- The Effects Trainer is premium. Only `ear` and `freq` are free.
+
+## Recreate the sound: how it works
+
+A student picks a task and gets five levels. Each level has the same parts:
+- **Hear it:** the reference clip, in YouTube's privacy-enhanced player. If YouTube is blocked or the clip won't play, a link appears instead.
+- **Match it:** a dry sound plays through a hidden setting of a Logic plugin, on a panel laid out like Logic's.
+  - A **Mystery/Yours** switch compares the student's setting with the hidden one.
+  - **Submit** marks it. After two misses, hints say which control is off and in which direction.
+- **On a pass:** a marks table, the full mystery setting, a "How it was done" reveal and a **Quick-Fire 5** (five 10-second questions, with a "More time" option for 15 seconds). The next level unlocks.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `public/toolkit/recreate.js` and `public/toolkit/recreate.css` | The Recreate mode: task list, task view and styles |
+| `public/toolkit/panel.js` | Draws a Logic-style panel from a plugin definition |
+| `public/toolkit/quickfire.js` | Quick-Fire 5 (shared, so the Compressor and Mix trainers can use it later) |
+| `public/toolkit/youtube.js` | The clip player and its fallback |
+| `public/toolkit/plugins/stereo-delay.js` | Logic's Stereo Delay: controls, maths and sound engine |
+| `public/toolkit/plugins/index.js` | List of plugins |
+| `public/toolkit/tasks/delay-u2-streets.js` | The U2 "Where the Streets Have No Name" task (draft) |
+| `public/toolkit/tasks/index.js` | List of tasks |
+| `public/toolkit/core/` | Pure logic, tested in Node: note maths, marking, levels, sources, Quick-Fire draws, validation, progress, draft visibility |
+| `scripts/check-fx-tasks.mjs` | Checks every task (`npm run check:fx-tasks`) |
+| `tests/toolkit/` | Node tests (`npm run test:toolkit`), plus a browser check for the delay engine in `tests/toolkit/browser/engine-check.js` |
+| `docs/effects-task-prompt.md` | The reusable prompt for adding a task |
+| `docs/logic-plugins/stereo-delay-checklist.md` | Stereo Delay values still to confirm in Logic |
+
+## Adding a task
+
+1. Fill in the three lines at the top of `docs/effects-task-prompt.md`, then run it in Antigravity or Claude Code at the repo root.
+2. Run `npm run test:toolkit` and `npm run check:fx-tasks`. The checker must show `✓ <task id>: 0 errors`.
+3. Preview the draft (see below), play every level, and check the facts, the reveal and the clip.
+4. To publish it, set `status: 'live'` and fill in `checked: { by: 'Thor', date: 'YYYY-MM-DD' }`. The checker refuses a live task while it still has:
+   - no YouTube id or start time;
+   - no `checked.by` or `checked.date`;
+   - any unverified plugin values.
+
+## Previewing drafts
+
+Draft tasks only show on a local development host (for example `npm run dev` at `localhost:5173`), or when the URL has `drafts=1`. On the live site that means opening `/student-toolkit?drafts=1#fx`. Students on the normal page only see live tasks.
+
+## Still to do before the U2 task can go live
+
+- **Stereo Delay values:** answer the questions in `docs/logic-plugins/stereo-delay-checklist.md` from Logic Pro 13. They cover control ranges, defaults, the Note menu, Deviation, Routing presets and how the plugin sounds. Then update `public/toolkit/plugins/stereo-delay.js`, set `verified: true`, and run the tests.
+- **The clip:** pick its start time and fill it in as `reference.start` in `public/toolkit/tasks/delay-u2-streets.js`.
+- **The facts:** check the level 4 figures, the reveal text and the Quick-Fire answers.
 
 ## To test
-1. `npm run dev`, open the app, and click each item under Studio Trainers.
-2. Press Play on the audio tools (browsers need a click before audio starts). On iPhone, turn the silent switch off.
-3. Check the Vercel preview: `cleanUrls` redirects `/student-toolkit.html` to `/student-toolkit`; the query and hash should survive.
+
+1. Run `npm run dev` and open `/student-toolkit.html#fx` for the toolkit on its own.
+2. Inside the app, open Studio Trainers → Effects Trainer. This needs a premium login.
+3. Press Play on the audio tools: browsers need a click before audio starts. On an iPhone, turn the silent switch off.
+4. On the Vercel preview, check that `cleanUrls` redirects `/student-toolkit.html` to `/student-toolkit` and that the query and hash survive. The `toolkit/*.js` modules load relative to the page.
 
 ## Possible next steps
-- Premium gating: add `<script src="/mtg-quiz-paywall.js"></script>` to the toolkit, or gate in `StudioTrainerFrame` with `currentUser?.is_premium` like other premium items.
-- Save scores to Supabase / Teacher Dashboard: currently localStorage only. Either postMessage scores from the iframe to the parent app, or port each trainer to a React component.
-- Add the `?quiz=trainer_*` URLs to `public/sitemap.xml` if they should be indexed.
-- Logic shortcuts were checked against Apple's Logic Pro User Guide key command tables and the Logic Pro 13.0 release notes (Nov 2026). Recheck after future Logic updates.
-- Keep a copy of the editable source: the live Claude artifact "Music Tech Guru Student Toolkit" is the same page (without the embed rule).
+
+- **Compressor trainer goal tasks**, such as "6 dB of gain reduction on the kick". This is the next project. It needs a custom compressor engine, because the browser's built-in compressor adds hidden make-up gain and has no sidechain input.
+- **Quick-Fire 5 on the Mixing trainer.**
+- **Teacher Dashboard:** send trainer scores to Supabase, by posting messages from the iframe to the app.
+- **Sitemap:** add the `?quiz=trainer_*` URLs to `public/sitemap.xml` if they should be indexed.
+- **Logic shortcuts:** these were checked against Apple's Logic Pro User Guide key command tables and the Logic Pro 13.0 release notes (Nov 2026). Recheck them after future Logic updates.
