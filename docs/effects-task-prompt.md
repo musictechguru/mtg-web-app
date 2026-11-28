@@ -51,7 +51,8 @@ Before you start, read these files. They are the worked example and the rules, s
   - exact: 1–2 controls that must match exactly (for example a synced note value, a room type or an LFO rate);
   - tolerance: 1–2 more that must be close. % controls within 10 points, ms within 5, Hz within a third of an octave.
 - The level's target or random must set every marked control.
-- Lock the controls a student shouldn't change on that level (locked).
+- Set the task's start: where the student's panel begins, like start in the U2 task. Choose it so no marked control already matches any answer, which would let a student pass without touching it. The checker warns when one does, so finish with 0 warnings.
+- Lock the controls a student shouldn't change on that level (locked), but never lock a marked control.
 - Briefs never write a tempo or a ms figure. The trainer shows the tempo.
 - After two misses the trainer gives "too long" or "too many repeats" style hints by itself. Add a level hint only if a general tip helps.
 
@@ -85,7 +86,7 @@ Before you start, read these files. They are the worked example and the rules, s
 
 FINISH
 - Add the task to public/toolkit/tasks/index.js.
-- Run npm run test:toolkit and npm run check:fx-tasks. Fix every error.
+- Run npm run test:toolkit and npm run check:fx-tasks. Fix every error, and every warning that a marked control already matches the starting panel.
 - Report:
   - the files you created;
   - the checker's line for the new task;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveLevel } from '../../public/toolkit/core/levels.js';
+import { resolveLevel, startSettings } from '../../public/toolkit/core/levels.js';
 import { mulberry32 } from '../../public/toolkit/core/sources.js';
 import stereoDelay from '../../public/toolkit/plugins/stereo-delay.js';
 import { validTask } from './fixtures/tasks-index.js';
@@ -61,6 +61,23 @@ test('marking rules and locks carry through unchanged', () => {
   assert.deepEqual(r.exact, ['delaySync']);
   assert.deepEqual(r.tolerance, { feedback: 10 });
   assert.deepEqual(r.locked, ['tempoSync']);
+});
+
+test('the panel starts from the defaults, then the task start, then the locked targets', () => {
+  const task = validTask();
+  task.start = { feedback: 0, outputMix: 0, tempoSync: false };
+  const r = resolveLevel(task, 0, stereoDelay, mulberry32(1));
+  const s = startSettings(task, stereoDelay, r);
+  assert.equal(s['L.feedback'], 0);
+  assert.equal(s['R.outputMix'], 0);
+  assert.equal(s.tempoSync, true, 'a locked control takes the level target, whatever the start says');
+  assert.equal(s['L.delaySync'], 0.5, 'unmarked, unlocked controls keep the plugin default');
+});
+
+test('without a task start the panel starts at the defaults plus the locked targets', () => {
+  const task = validTask();
+  const r = resolveLevel(task, 0, stereoDelay, mulberry32(1));
+  assert.equal(startSettings(task, stereoDelay, r)['L.feedback'], 25);
 });
 
 test('the same seed resolves the same level', () => {

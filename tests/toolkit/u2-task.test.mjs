@@ -17,6 +17,10 @@ test('the U2 task passes the task checker', () => {
   assert.deepEqual(validateTask(u2, plugins).errors, []);
 });
 
+test('the U2 task gives the checker nothing to warn about, so no level can be passed by default', () => {
+  assert.deepEqual(validateTask(u2, plugins).warnings, []);
+});
+
 test('the task list contains the U2 task', () => {
   assert.ok(tasks.includes(u2));
 });

@@ -21,6 +21,14 @@ export function expandTarget(plugin, target = {}) {
   return out;
 }
 
+// Where the student's panel starts on a level: the plugin defaults, then the task's optional
+// `start` (which keeps marked controls away from the answers), then the level's locked values.
+export function startSettings(task, plugin, resolved) {
+  const settings = { ...plugin.defaults(), ...expandTarget(plugin, task.start) };
+  for (const key of resolved.locked) for (const id of expandKey(plugin, key)) settings[id] = resolved.target[id];
+  return settings;
+}
+
 export function resolveLevel(task, index, plugin, rng = Math.random) {
   const level = task.levels[index];
   const random = level.random || {};

@@ -1,6 +1,6 @@
 // Checks a Recreate task file against its plugin before it can be shown to students. Pure.
 // Every message starts with the path of the field it is about.
-import { expandKey } from './marking.js';
+import { expandKey, compareValue } from './marking.js';
 import { SOURCE_IDS, PATTERNS, mulberry32 } from './sources.js';
 import { parseSource } from './levels.js';
 
@@ -27,7 +27,15 @@ function isSource(id, pattern) {
   return SOURCE_IDS.includes(id) && (PATTERNS[id] || []).includes(pattern);
 }
 
-function checkLevel(level, i, plugin, err, warn) {
+// Every value a random spec can pick (lists as given; stepped ranges enumerated).
+function randomValues(spec) {
+  if (Array.isArray(spec)) return spec;
+  const values = [];
+  for (let v = spec.min; v <= spec.max + 1e-9 && values.length < 500; v += spec.step) values.push(Math.round(v * 1e6) / 1e6);
+  return values;
+}
+
+function checkLevel(level, i, plugin, err, warn, startState) {
   const at = `levels[${i}]`;
   if (!level || typeof level !== 'object') return err(at, 'is missing');
   if (!nonEmpty(level.name)) err(`${at}.name`, 'is empty');
@@ -35,6 +43,7 @@ function checkLevel(level, i, plugin, err, warn) {
   else if (/\d+ ?(ms|BPM)\b/i.test(level.brief)) err(`${at}.brief`, 'must not hard-code a tempo or ms figure (the runner shows the tempo)');
 
   const set = new Set();
+  const possible = new Map(); // control id → every value the mystery can have on this level
   for (const [key, value] of Object.entries(level.target || {})) {
     const ids = keyIds(plugin, key);
     if (!ids) { err(`${at}.target`, `'${key}' is not a ${plugin.name} control`); continue; }
@@ -42,6 +51,7 @@ function checkLevel(level, i, plugin, err, warn) {
       const problem = valueProblem(paramOf(plugin, id), value);
       if (problem) err(`${at}.target`, problem);
       set.add(id);
+      possible.set(id, [value]);
     }
   }
 
@@ -70,6 +80,7 @@ function checkLevel(level, i, plugin, err, warn) {
         if (problem) err(`${at}.random.${key}`, problem);
       }
       set.add(id);
+      possible.set(id, randomValues(spec));
     }
   }
 
@@ -98,6 +109,25 @@ function checkLevel(level, i, plugin, err, warn) {
   }
 
   for (const key of level.locked || []) if (!keyIds(plugin, key)) err(`${at}.locked`, `'${key}' is not a ${plugin.name} control`);
+
+  // A marked control must need the student's attention: warn if it is locked, or if the panel's
+  // starting value already passes for any mystery this level can pick.
+  if (!startState) return;
+  const lockedIds = new Set((level.locked || []).flatMap(key => keyIds(plugin, key) || []));
+  const freePass = (key, path, amount) => {
+    const ids = keyIds(plugin, key);
+    if (!ids || !ids.every(id => set.has(id))) return;
+    if (ids.some(id => lockedIds.has(id))) return warn(path, `'${key}' is marked but locked, so it always matches`);
+    for (const id of ids) {
+      const param = paramOf(plugin, id);
+      const hit = (possible.get(id) || []).find(v => compareValue(param, startState[id], v, amount).ok);
+      if (hit !== undefined) {
+        return warn(path, `'${key}' already matches the starting panel (${id} starts at ${startState[id]}, the answer can be ${hit}); set the task's start or move the target`);
+      }
+    }
+  };
+  if (Array.isArray(level.exact)) for (const key of level.exact) freePass(key, `${at}.exact`, undefined);
+  for (const key of tolKeys) if (typeof tolerance[key] === 'number') freePass(key, `${at}.tolerance`, tolerance[key]);
 }
 
 function checkQuestion(q, path, err) {
@@ -179,8 +209,26 @@ export function validateTask(task, plugins) {
   } else err('source.kind', "must be 'synth' or 'file'");
   if (!(typeof src.bpm === 'number' && src.bpm >= 40 && src.bpm <= 240)) err('source.bpm', 'must be 40–240');
 
+  // The optional task start: where the student's panel begins (plugin defaults otherwise).
+  let startState = null;
+  if (plugin) {
+    startState = plugin.defaults();
+    if (task.start !== undefined) {
+      if (!task.start || typeof task.start !== 'object' || Array.isArray(task.start)) err('start', 'must be an object of control values');
+      else for (const [key, value] of Object.entries(task.start)) {
+        const ids = keyIds(plugin, key);
+        if (!ids) { err('start', `'${key}' is not a ${plugin.name} control`); continue; }
+        for (const id of ids) {
+          const problem = valueProblem(paramOf(plugin, id), value);
+          if (problem) err('start', problem);
+          else startState[id] = value;
+        }
+      }
+    }
+  }
+
   if (!Array.isArray(task.levels) || task.levels.length !== 5) err('levels', 'needs exactly 5 levels');
-  else if (plugin) task.levels.forEach((level, i) => checkLevel(level, i, plugin, err, warn));
+  else if (plugin) task.levels.forEach((level, i) => checkLevel(level, i, plugin, err, warn, startState));
 
   checkReveal(task.reveal, err);
   checkQuickFire(task.quickfire, err);

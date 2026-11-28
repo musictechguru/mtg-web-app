@@ -5,7 +5,7 @@ import defaultTasks from './tasks/index.js';
 import defaultPlugins from './plugins/index.js';
 import { visibleTasks } from './core/visibility.js';
 import { createProgress } from './core/progress.js';
-import { resolveLevel } from './core/levels.js';
+import { resolveLevel, startSettings } from './core/levels.js';
 import { expandKey, markAttempt, hintLines } from './core/marking.js';
 import { drawQuickFire } from './core/quickfire.js';
 import { renderSource, renderClick } from './core/sources.js';
@@ -147,8 +147,7 @@ export function initRecreate(root, api, deps = {}) {
     view.attempts = 0;
     view.resolved = resolveLevel(task, view.level - 1, plugin);
     const r = view.resolved, locks = lockedIds(r);
-    const start = plugin.defaults();
-    for (const id of locks) start[id] = r.target[id];
+    const start = startSettings(task, plugin, r);
     view.panel.setLocked(locks);
     view.panel.set(start);
     view.panel.setBpm(r.bpm);

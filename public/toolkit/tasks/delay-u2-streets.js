@@ -31,6 +31,9 @@ export default {
     topic: 'Tempo-synced delay (dotted 1/8)',
   },
   source: { kind: 'synth', id: 'clean-guitar', pattern: 'sparse', bpm: 125 },
+  // Where the student's panel starts: a 1/16 (never an answer here), no delay in the mix yet, and
+  // Feedback well away from every answer, so nothing passes until the student sets it.
+  start: { delaySync: 0.25, feedback: 50, outputMix: 0 },
 
   levels: [
     {
@@ -46,7 +49,7 @@ export default {
       name: 'Quieter: 1/8, dotted 1/8 or 1/4?',
       brief: 'A quieter delay. Is it a 1/8, a dotted 1/8 or a 1/4? Listen to where the repeat lands against the click.',
       target: { tempoSync: true, stereoLink: true, routing: 'Straight', outputMix: mix(0.5) },
-      random: { delaySync: [0.5, 0.75, 1], feedback: { min: 20, max: 40, step: 5 } },
+      random: { delaySync: [0.5, 0.75, 1], feedback: { min: 10, max: 30, step: 5 } },
       exact: ['delaySync'],
       tolerance: { feedback: 10, outputMix: 10 },
       locked: LOCK_LINKED,
@@ -84,7 +87,7 @@ export default {
         bpm: [90, 140],
         source: ['clean-guitar:sparse', 'clean-guitar:eighths', 'perc:sparse'],
         delaySync: [0.5, 0.75, 1, 1 / 3, 2 / 3],
-        feedback: { min: 10, max: 50, step: 5 },
+        feedback: { min: 10, max: 35, step: 5 },
         outputMix: [mix(0.5), mix(0.7), mix(1)],
       },
       exact: ['delaySync'],

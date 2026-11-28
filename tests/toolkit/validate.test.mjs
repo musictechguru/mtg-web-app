@@ -84,6 +84,39 @@ test('Stereo Delay lists the behaviours still waiting on the Logic checklist', (
   assert.ok(plugins['stereo-delay'].provisional.length > 0);
 });
 
+test('a marked control that already matches the starting panel is a warning', () => {
+  const task = validTask(); // level 1 marks Feedback 30 ±10; the panel starts at the default 25
+  const { errors, warnings } = validateTask(task, plugins);
+  assert.deepEqual(errors, []);
+  assert.ok(warnings.some(w => w.startsWith('levels[0].tolerance') && w.includes('already matches the starting panel')));
+});
+
+test('a random choice that matches the starting panel is a warning too', () => {
+  const task = validTask();
+  task.start = { feedback: 0, delaySync: 0.5 }; // level 2 hides 0.5, 0.75 or 1
+  const { warnings } = validateTask(task, plugins);
+  assert.ok(warnings.some(w => w.startsWith('levels[1].exact') && w.includes('already matches the starting panel')));
+});
+
+test('a task start that moves the panel away from every answer clears those warnings', () => {
+  const task = validTask();
+  task.start = { feedback: 0, delaySync: 0.25 };
+  assert.deepEqual(validateTask(task, plugins).warnings, []);
+});
+
+test('marking a locked control is a warning', () => {
+  const task = validTask();
+  task.start = { feedback: 0, delaySync: 0.25 };
+  task.levels[0].locked = ['tempoSync', 'feedback'];
+  assert.ok(validateTask(task, plugins).warnings.some(w => w.startsWith('levels[0].tolerance') && w.includes('locked')));
+});
+
+test('a task start naming a control the plugin does not have is an error', () => {
+  const task = validTask();
+  task.start = { wobble: 3 };
+  assert.ok(hasMessage(validateTask(task, plugins).errors, 'start'));
+});
+
 test('a loose % tolerance is a warning, not an error', () => {
   const task = validTask();
   task.levels[0].tolerance = { feedback: 20 };
