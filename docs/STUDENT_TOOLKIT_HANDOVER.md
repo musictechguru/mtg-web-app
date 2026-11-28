@@ -20,7 +20,7 @@ The first toolkit was added on 25 Nov 2026. The Effects trainer's "Recreate the 
 - `#keys`: Logic Pro shortcuts (Logic 13 vs 10–12 decks)
 - `#samp`: sampler trainer (quiz, plus a hands-on sampler with a loop challenge)
 - `#fx`: effects trainer, with three modes:
-  - **Recreate the sound** (new, and the mode it opens on);
+  - **Recreate the sound** (new). It only appears, and becomes the mode the page opens on, once a visitor has a task to see. Until the U2 task is live, the live site keeps opening on Trainer;
   - **Trainer** (a listen-and-name quiz);
   - **Effects rack** (nine effects).
 
@@ -56,9 +56,10 @@ A student picks a task and gets five levels. Each level has the same parts:
 | `public/toolkit/plugins/index.js` | List of plugins |
 | `public/toolkit/tasks/delay-u2-streets.js` | The U2 "Where the Streets Have No Name" task (draft) |
 | `public/toolkit/tasks/index.js` | List of tasks |
-| `public/toolkit/core/` | Pure logic, tested in Node: note maths, marking, levels, sources, Quick-Fire draws, validation, progress, draft visibility |
-| `scripts/check-fx-tasks.mjs` | Checks every task (`npm run check:fx-tasks`) |
-| `tests/toolkit/` | Node tests (`npm run test:toolkit`), plus a browser check for the delay engine in `tests/toolkit/browser/engine-check.js` |
+| `public/toolkit/playback.js` | Loads the dry sound (synth or audio file) and wires source, engine and click |
+| `public/toolkit/core/` | Pure logic, tested in Node: note maths, marking, levels and start settings, sources, Quick-Fire draws, validation, progress, settings, draft visibility, knob maths |
+| `scripts/check-fx-tasks.mjs` | Checks every task (`npm run check:fx-tasks`); also run by `npm run build` |
+| `tests/toolkit/` | Node tests (`npm run test:toolkit`), plus browser checks in `tests/toolkit/browser/` (engine, playback, start-up). Run each one with the built-in browser's script tool on the dev server |
 | `docs/effects-task-prompt.md` | The reusable prompt for adding a task |
 | `docs/logic-plugins/stereo-delay-checklist.md` | Stereo Delay values still to confirm in Logic |
 
@@ -70,15 +71,30 @@ A student picks a task and gets five levels. Each level has the same parts:
 4. To publish it, set `status: 'live'` and fill in `checked: { by: 'Thor', date: 'YYYY-MM-DD' }`. The checker refuses a live task while it still has:
    - no YouTube id or start time;
    - no `checked.by` or `checked.date`;
-   - any unverified plugin values.
+   - any unverified plugin values;
+   - anything left in the plugin's `provisional` list.
+
+   This is enforced in two places:
+   - `npm run build` and `npm run build:mobile` run the checker first, so a broken task stops the deploy;
+   - the page itself never shows a live task that fails the checker.
+
+Each task can set a `start` for the student's panel. The checker warns if any marked control already matches an answer from that start, because a student could then pass without touching it.
 
 ## Previewing drafts
 
-Draft tasks only show on a local development host (for example `npm run dev` at `localhost:5173`), or when the URL has `drafts=1`. On the live site that means opening `/student-toolkit?drafts=1#fx`. Students on the normal page only see live tasks.
+Draft tasks show in two places:
+- on a local development server, such as `npm run dev` at `localhost:5173`;
+- on any page whose URL has `drafts=1`. On the live site that means opening `/student-toolkit?drafts=1#fx`.
+
+The phone apps serve the page from `https://localhost` with no port, so they count as the live site and never show drafts. Students on the normal page only see live tasks.
 
 ## Still to do before the U2 task can go live
 
-- **Stereo Delay values:** answer the questions in `docs/logic-plugins/stereo-delay-checklist.md` from Logic Pro 13. They cover control ranges, defaults, the Note menu, Deviation, Routing presets and how the plugin sounds. Then update `public/toolkit/plugins/stereo-delay.js`, set `verified: true`, and run the tests.
+- **Stereo Delay values:** answer the questions in `docs/logic-plugins/stereo-delay-checklist.md` from Logic Pro 13. They cover control ranges, defaults, the Note menu, Deviation, Routing presets and how the plugin sounds. Then:
+  - update `public/toolkit/plugins/stereo-delay.js` (each assumption is marked PROVISIONAL);
+  - set `verified: true` on each value you confirmed;
+  - empty its `provisional` list;
+  - run the tests.
 - **The clip:** pick its start time and fill it in as `reference.start` in `public/toolkit/tasks/delay-u2-streets.js`.
 - **The facts:** check the level 4 figures, the reveal text and the Quick-Fire answers.
 

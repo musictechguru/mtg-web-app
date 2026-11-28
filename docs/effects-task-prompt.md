@@ -22,7 +22,8 @@ Before you start, read these files. They are the worked example and the rules, s
   - pairs, layout, grid if the plugin syncs to tempo, and routingPresets ({} if it has none);
   - defaults(), paramLabel(id), format(id, value), describe(id, direction) and normalise(settings);
   - clampLoop if it has feedback;
-  - an async createEngine(ctx) that returns { input, output, set(settings, bpm), dispose() }.
+  - provisional: a list of behaviours not yet confirmed in Logic ([] once everything is confirmed). The checker won't let a task go live while it has items, so mark each one PROVISIONAL in the code;
+  - an async createEngine(ctx) that returns { input, mixInput, output, set(settings, bpm), dispose() }. mixInput is the bus after the effect but before the output limiter: the trainer's click goes there.
   Register it in public/toolkit/plugins/index.js and add tests like tests/toolkit/stereo-delay.test.mjs.
 - Use only real LOGIC PLUGIN control names, units and menu options, as they appear in current Logic Pro. First write them into a reference doc in docs/logic-plugins/, named after the plugin id: the controls table, menus, ranges, defaults, and how it sounds. Then copy them into the plugin file.
 - If you can see Logic Pro (screen access), read every value off the real plugin and set verified: true only for the values you read.
@@ -40,7 +41,7 @@ Before you start, read these files. They are the worked example and the rules, s
 - The original audio is for reference only and is never processed.
 
 2. SOURCE SOUND
-- Use a dry sound that is NOT the original recording. Either use a synth source from public/toolkit/core/sources.js (clean-guitar or perc, with a pattern), or use { kind: 'file', url } for one of Thor's stems in public/Audio.
+- Use a dry sound that is NOT the original recording. Either use a synth source from public/toolkit/core/sources.js (clean-guitar or perc, with a pattern), or use { kind: 'file', url, bpm } for one of Thor's stems in public/Audio. A stem keeps its own tempo, so a task using one can't use a random tempo.
 - Pick a source that makes this effect easy to hear: a short single hit for time-based effects, a sustained note for modulation effects. If none of the synth sources suits the effect, add one to public/toolkit/core/sources.js, with tests in tests/toolkit/sources.test.mjs.
 - source.bpm sets the tempo. The trainer always plays a click at that tempo, and the click never goes through the effect.
 
