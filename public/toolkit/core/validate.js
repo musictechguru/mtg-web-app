@@ -192,6 +192,8 @@ export function validateTask(task, plugins) {
     if (!nonEmpty(task.checked && task.checked.by)) errors.push('status live needs checked.by');
     if (!nonEmpty(task.checked && task.checked.date)) errors.push('status live needs checked.date');
     if (unverified.length) errors.push(`status live needs every ${plugin.name} value checked in Logic (unverified: ${unverified.join(', ')})`);
+    const provisional = (plugin && plugin.provisional) || [];
+    if (provisional.length) errors.push(`status live needs every ${plugin.name} behaviour confirmed in Logic (provisional: ${provisional.join('; ')})`);
   }
   return { errors, warnings, unverified };
 }

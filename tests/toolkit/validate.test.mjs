@@ -57,6 +57,33 @@ test('a live task cannot use a plugin with unverified values', () => {
   assert.ok(errors.some(m => m.includes('unverified') && m.includes('L.feedback')));
 });
 
+function liveReady() {
+  const task = validTask();
+  Object.assign(task, { status: 'live', checked: { by: 'Thor', date: '2026-12-01' } });
+  Object.assign(task.reference, { youtubeId: 'GzZWSrr5wFI', start: 30 });
+  return task;
+}
+const confirmedPlugin = provisional => ({
+  ...plugins['stereo-delay'],
+  params: plugins['stereo-delay'].params.map(p => ({ ...p, verified: true })),
+  provisional,
+});
+
+test('a live task cannot use a plugin whose sound is still provisional', () => {
+  const { errors } = validateTask(liveReady(), { 'stereo-delay': confirmedPlugin(['Output Mix law']) });
+  assert.ok(errors.some(m => m.includes('provisional') && m.includes('Output Mix law')));
+});
+
+test('the live gate opens once every value and behaviour is confirmed', () => {
+  const { errors } = validateTask(liveReady(), { 'stereo-delay': confirmedPlugin([]) });
+  assert.deepEqual(errors, []);
+});
+
+test('Stereo Delay lists the behaviours still waiting on the Logic checklist', () => {
+  assert.ok(Array.isArray(plugins['stereo-delay'].provisional));
+  assert.ok(plugins['stereo-delay'].provisional.length > 0);
+});
+
 test('a loose % tolerance is a warning, not an error', () => {
   const task = validTask();
   task.levels[0].tolerance = { feedback: 20 };

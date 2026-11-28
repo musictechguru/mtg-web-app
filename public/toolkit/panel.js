@@ -8,6 +8,8 @@ const SWEEP = 270;
 const EPS = 1e-6;
 let uid = 0;
 
+// PROVISIONAL: Logic shows notes and dots around its Delay Time knob; the exact set is on
+// Thor's checklist. Picking one resets Deviation, as Apple's guide says.
 const NOTE_CHIPS = [
   [0.25, '1/16', '1/16'], [0.5, '1/8', '1/8'], [1, '1/4', '1/4'], [2, '1/2', '1/2'], [4, '1/1', '1/1'],
   [0.375, '1/16.', '1/16 dotted'], [0.75, '1/8.', '1/8 dotted'], [1.5, '1/4.', '1/4 dotted'], [3, '1/2.', '1/2 dotted'],
@@ -91,6 +93,8 @@ export function renderPanel(el, plugin, opts = {}) {
     for (const [id, v] of Object.entries(changes)) if (!lockedSet.has(id)) next[id] = v;
 
     const side = sideOf(primary);
+    // PROVISIONAL: Stereo Link moves the other side by the same amount (Apple: "Relative values
+    // are maintained") and copies menus and buttons.
     if (side && state.stereoLink && primary !== 'stereoLink') {
       for (const id of Object.keys(changes)) {
         const twin = twinOf(id);

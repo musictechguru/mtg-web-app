@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "vite",
     "generate:seo": "node scripts/generate-seo.js",
-    "build": "node scripts/generate-seo.js && vite build",
+    "build": "node scripts/generate-seo.js && node scripts/check-fx-tasks.mjs && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:mobile": "vite build && cap sync",
+    "build:mobile": "node scripts/check-fx-tasks.mjs && vite build && cap sync",
     "test:toolkit": "node --test \"tests/toolkit/*.test.mjs\"",
     "check:fx-tasks": "node scripts/check-fx-tasks.mjs"
   },

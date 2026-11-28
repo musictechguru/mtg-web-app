@@ -21,6 +21,8 @@ for (const task of tasks) {
   for (const message of errors) console.log(`  ${message}`);
   for (const message of warnings) console.log(`  warning: ${message}`);
   if (unverified.length) console.log(`  unverified (confirm in Logic before going live): ${unverified.join(', ')}`);
+  const provisional = (plugins[task.plugin] && plugins[task.plugin].provisional) || [];
+  if (provisional.length) console.log(`  provisional (confirm in Logic before going live): ${provisional.join('; ')}`);
 }
 
 process.exit(failed ? 1 : 0);

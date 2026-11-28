@@ -11,7 +11,7 @@ const SIDES = { L: { channel: 'left', name: 'Left' }, R: { channel: 'right', nam
 const INPUT_OPTIONS = ['Off', 'Left', 'Right', 'L + R', 'L − R'];
 const ROUTING_OPTIONS = ['Customized', 'Straight', 'Crossfeed', '90/10', '10/90', 'Ping Pong L/R', 'Pan L/R', 'Rotate L/R'];
 
-// Note menu (grid resolution when Tempo Sync is on), in beats. Provisional list.
+// Note menu (grid resolution when Tempo Sync is on), in beats. PROVISIONAL: the real option list.
 const GRID = [
   { id: '1/1', beats: 4 },
   { id: '1/2', beats: 2 },
@@ -73,7 +73,7 @@ const layout = [
   { title: 'Global and Output Mix', ids: ['routing', 'tempoSync', 'stereoLink', 'L.outputMix', 'R.outputMix'] },
 ];
 
-// Provisional: only the options whose effect is clear from Apple's description are modelled.
+// PROVISIONAL: only the options whose effect is clear from Apple's description are modelled.
 const routingPresets = {
   Straight: { 'L.input': 'Left', 'R.input': 'Right', 'L.crossfeed': 0, 'R.crossfeed': 0 },
   Crossfeed: { 'L.input': 'Left', 'R.input': 'Right', 'L.crossfeed': 50, 'R.crossfeed': 50 },
@@ -97,6 +97,7 @@ function paramLabel(id) {
 
 const DENOMINATORS = [1, 2, 4, 8, 16, 32, 64, 3, 6, 12, 24, 48, 96];
 
+// PROVISIONAL: Logic's display text for a synced Delay Time ("1/8 dotted" here).
 function formatBeats(beats) {
   const note = noteByBeats(beats);
   if (note) {
@@ -140,14 +141,14 @@ function describe(id, direction) {
 function delaySeconds(settings, side, bpm) {
   if (settings.tempoSync) {
     const deviation = settings[`${side}.deviation`] || 0;
-    // Provisional: Deviation is a percentage of the note length.
+    // PROVISIONAL: Deviation is a percentage of the note length.
     return (beatsToMs(settings[`${side}.delaySync`], bpm) * (100 + deviation)) / 100 / 1000;
   }
   return settings[`${side}.delayMs`] / 1000;
 }
 
 function outputMixFor(wetToDry) {
-  // Provisional law: the wet signal's gain is Output Mix / 100, with the dry at full level.
+  // PROVISIONAL law: the wet signal's gain is Output Mix / 100, with the dry at full level.
   const p = paramMap['L.outputMix'];
   return Math.min(p.max, Math.max(p.min, Math.round(wetToDry * 100 / p.step) * p.step));
 }
@@ -174,7 +175,7 @@ function clampLoop(fbL, fbR, cfLR, cfRL) {
   return [fbL * k, fbR * k, cfLR * k, cfRL * k];
 }
 
-// Provisional Input menu law: how much of the left and right input each side's delay hears.
+// PROVISIONAL Input menu law: how much of the left and right input each side's delay hears.
 const INPUT_GAINS = {
   Off: [0, 0],
   Left: [1, 0],
@@ -227,7 +228,7 @@ async function loopLatencyFrames(sampleRate) {
 }
 
 async function createEngine(ctx, opts = {}) {
-  const maxDelayMs = paramMap['L.delayMs'].max;
+  const maxDelayMs = paramMap['L.delayMs'].max; // PROVISIONAL: the longest Delay Time
   const maxDelaySeconds = opts.maxDelaySeconds || Math.max(6.1, maxDelayMs / 1000 + 0.1);
   const nyquist = ctx.sampleRate / 2;
   const loopExtra = (opts.loopLatencyFrames ?? (await loopLatencyFrames(ctx.sampleRate))) / ctx.sampleRate;
@@ -240,7 +241,7 @@ async function createEngine(ctx, opts = {}) {
   const splitter = ctx.createChannelSplitter(2);
   input.connect(splitter);
 
-  const dry = ctx.createGain();
+  const dry = ctx.createGain(); // PROVISIONAL: the dry signal passes at full level
   const mixBus = ctx.createGain();
   mixBus.channelCount = 2;
   mixBus.channelCountMode = 'explicit';
@@ -279,7 +280,7 @@ async function createEngine(ctx, opts = {}) {
     const feedback = ctx.createGain(), crossfeed = ctx.createGain(), mix = ctx.createGain();
     inSum.connect(first).connect(tapSum);
     loopIn.connect(loopDelay).connect(tapSum);
-    tapSum.connect(lowCut).connect(highCut);
+    tapSum.connect(lowCut).connect(highCut); // PROVISIONAL: cuts inside the loop, 12 dB/octave
     highCut.connect(feedback).connect(loopIn);
     highCut.connect(mix).connect(merger, 0, index);
     highCut.connect(crossfeed);
@@ -299,6 +300,7 @@ async function createEngine(ctx, opts = {}) {
 
   function set(settings, bpm) {
     const s = { ...defaults(), ...settings };
+    // PROVISIONAL law: Feedback and Crossfeed set a gain of value / 100 per pass.
     const signed = (x, concept, phase) => (s[`${x}.${concept}`] / 100) * (s[`${x}.${phase}`] ? -1 : 1);
     const [fbL, fbR, cfLR, cfRL] = clampLoop(
       signed('L', 'feedback', 'feedbackPhase'),
@@ -316,12 +318,12 @@ async function createEngine(ctx, opts = {}) {
       apply(n.first.delayTime, seconds);
       apply(n.loopDelay.delayTime, Math.max(minLoopDelay, seconds - loopExtra));
       const lowCutParam = paramMap[`${x}.lowCut`], highCutParam = paramMap[`${x}.highCut`];
-      // A cut at its end stop is off, so the filter passes everything.
+      // PROVISIONAL: a cut at its end stop is off, so the filter passes everything.
       apply(n.lowCut.frequency, s[`${x}.lowCut`] <= lowCutParam.min ? 0 : s[`${x}.lowCut`]);
       apply(n.highCut.frequency, s[`${x}.highCut`] >= highCutParam.max ? nyquist : Math.min(nyquist, s[`${x}.highCut`]));
       apply(n.feedback.gain, loop[x][0]);
       apply(n.crossfeed.gain, loop[x][1]);
-      apply(n.mix.gain, s[`${x}.outputMix`] / 100);
+      apply(n.mix.gain, s[`${x}.outputMix`] / 100); // PROVISIONAL Output Mix law
     }
     primed = true;
   }
@@ -335,11 +337,29 @@ async function createEngine(ctx, opts = {}) {
   return { input, output, set, dispose };
 }
 
+// Behaviours still waiting on docs/logic-plugins/stereo-delay-checklist.md. While this list is
+// not empty, the task checker refuses to let a Stereo Delay task go live. Each item is marked
+// "PROVISIONAL" where it is used in this file or in panel.js. Remove an item once Thor confirms it.
+const provisional = [
+  'Note menu options and how a synced Delay Time is displayed',
+  'Deviation unit and range',
+  'what ÷2 and ×2 do with Tempo Sync on',
+  'what each Routing option sets (90/10, 10/90, Pan L/R and Rotate L/R are not modelled)',
+  'what Stereo Link does when the sides differ',
+  'the Input menu levels for L + R and L − R',
+  'the Output Mix law (wet level against the dry)',
+  'the Feedback and Crossfeed laws',
+  'the dry level',
+  'where Low and High Cut sit, their slope, and whether they switch off at their end stops',
+  'the longest Delay Time',
+];
+
 const stereoDelay = {
   id: 'stereo-delay',
   name: 'Stereo Delay',
   menuPath: 'Delay > Stereo Delay',
   logicVersion: '13.0',
+  provisional,
   params,
   pairs,
   layout,
