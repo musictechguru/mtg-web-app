@@ -155,6 +155,16 @@ test('defaults returns every param\'s default value', () => {
   assert.equal(Object.keys(d).length, stereoDelay.params.length);
 });
 
+test('Delay Time shows a note value with Tempo Sync on and milliseconds with it off', () => {
+  for (const x of ['L', 'R']) {
+    assert.deepEqual(byId(`${x}.delaySync`).showWhen, { tempoSync: true });
+    assert.deepEqual(byId(`${x}.note`).showWhen, { tempoSync: true });
+    assert.deepEqual(byId(`${x}.deviation`).showWhen, { tempoSync: true });
+    assert.deepEqual(byId(`${x}.delayMs`).showWhen, { tempoSync: false });
+  }
+  assert.equal(byId('L.feedback').showWhen, undefined);
+});
+
 test('the layout places every param exactly once', () => {
   const placed = stereoDelay.layout.flatMap(s => s.ids);
   assert.equal(new Set(placed).size, placed.length);

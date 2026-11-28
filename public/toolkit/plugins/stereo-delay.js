@@ -27,15 +27,19 @@ const GRID = [
   { id: '1/64', beats: 0.0625 },
 ];
 
+// The panel shows a control only while its showWhen settings match (one Delay Time knob in Logic).
+const SYNCED = Object.freeze({ tempoSync: true });
+const FREE = Object.freeze({ tempoSync: false });
+
 function sideParams(x) {
   const { channel } = SIDES[x];
   const p = (concept, rest) => ({ id: `${x}.${concept}`, channel, verified: false, ...rest });
   return [
     p('input', { label: 'Input', control: 'menu', unit: '', options: INPUT_OPTIONS, default: x === 'L' ? 'Left' : 'Right' }),
-    p('delaySync', { label: 'Delay Time', control: 'knob', unit: 'beats', min: 0.0625, max: 4, default: 0.5 }),
-    p('delayMs', { label: 'Delay Time', control: 'knob', unit: 'ms', min: 0, max: 10000, step: 1, default: 500 }),
-    p('note', { label: 'Note', control: 'menu', unit: '', options: GRID.map(g => g.id), default: '1/16' }),
-    p('deviation', { label: 'Deviation', control: 'field', unit: '%', min: -50, max: 50, step: 1, default: 0 }),
+    p('delaySync', { label: 'Delay Time', control: 'knob', unit: 'beats', min: 0.0625, max: 4, default: 0.5, showWhen: SYNCED }),
+    p('delayMs', { label: 'Delay Time', control: 'knob', unit: 'ms', min: 0, max: 10000, step: 1, default: 500, showWhen: FREE }),
+    p('note', { label: 'Note', control: 'menu', unit: '', options: GRID.map(g => g.id), default: '1/16', showWhen: SYNCED }),
+    p('deviation', { label: 'Deviation', control: 'field', unit: '%', min: -50, max: 50, step: 1, default: 0, showWhen: SYNCED }),
     p('lowCut', { label: 'Low Cut', control: 'slider', unit: 'Hz', min: 10, max: 20000, default: 10 }),
     p('highCut', { label: 'High Cut', control: 'slider', unit: 'Hz', min: 10, max: 20000, default: 20000 }),
     p('feedback', { label: 'Feedback', control: 'knob', unit: '%', min: 0, max: 100, step: 1, default: 25 }),
