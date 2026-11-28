@@ -67,3 +67,11 @@
 .rec-chips .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
 .rec-mini { display: flex; gap: 4px; }
 .rec-mini .tg, .rec-ctl-button .tg { min-height: 44px; min-width: 44px; }
+
+/* ---------- Hear it: the reference clip ---------- */
+.rec-clip-frame { position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+.rec-clip-frame iframe, .rec-clip-frame > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.rec-clip-fallback { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); max-width: 560px; }
+.rec-clip-fallback p { margin: 0; }
+.rec-clip-link { color: var(--gold); font-weight: 600; }
+.rec-clip-soon { margin: 0; }
