@@ -18,7 +18,7 @@ export default function StudioTrainerFrame({ tool, title, onBack }) {
         key={tool}
         title={title}
         src={`/student-toolkit.html?embed=1#${tool}`}
-        allow="autoplay; fullscreen"
+        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
         style={{ flex: 1, width: '100%', border: 'none', borderRadius: '16px', background: '#0f172a' }}
       />
     </div>

@@ -6,6 +6,7 @@
 <title>MTG Student Toolkit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="toolkit/recreate.css">
 <script>try{if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('embed')}catch(e){}</script>
 <style>
 /* VOICE: friendly studio coach, matching the Music Tech Guru app
@@ -285,8 +286,9 @@ html.embed .side{display:none}html.embed .shell{display:block}html.embed main{ma
 </section>
 
 <section class="tool" id="t-fx">
-<div class="hero"><h2>Effects trainer</h2><p class="lead">Learn to recognise effects by ear: reverb, delay, chorus, flanger, phaser, distortion, tremolo, auto-pan and auto-wah. Test yourself in Trainer, or build your own chain in the Effects rack.</p></div>
-<div class="seg mode" data-for="fx" style="max-width:420px;margin-bottom:16px"><button data-m="train" class="on">Trainer</button><button data-m="ref">Effects rack</button></div>
+<div class="hero"><h2>Effects trainer</h2><p class="lead">Learn to recognise effects by ear: reverb, delay, chorus, flanger, phaser, distortion, tremolo, auto-pan and auto-wah. Test yourself in Trainer, or build your own chain in the Effects rack.<span id="fxRecLead" hidden> In Recreate the sound, match the effect on a famous record using a panel laid out like Logic's.</span></p></div>
+<div class="seg mode" data-for="fx" style="max-width:560px;margin-bottom:16px"><button data-m="rec" hidden>Recreate the sound</button><button data-m="train" class="on">Trainer</button><button data-m="ref">Effects rack</button></div>
+<div id="fxRec" hidden></div>
 <div id="fxTrain"></div>
 <div id="fxRef" hidden>
 <div class="card"><div class="row" style="margin-bottom:12px"><button class="pri" id="fxPlay">Play</button><select id="fxSrc" aria-label="Source"><option value="riff">Guitar riff</option><option value="vocal">Vocal phrase</option><option value="drums">Drum loop</option></select><span class="small">Effects run in the order shown, left to right.</span></div>
@@ -448,7 +450,8 @@ async function getLoop(key){ac();key=key||'pop';if(loopCache[key])return loopCac
   const st=await songStems(key==='drums'?'pop':key);const parts=key==='drums'?[[st[0],1]]:[[st[0],1],[st[1],.85],[st[2],.75],[st[3],.75]];const n=st[0].length,mix=new Float32Array(n);
   parts.forEach(([b,g])=>{const d=b.getChannelData(0);for(let i=0;i<n;i++)mix[i]+=d[i]*g});let m=0;for(const v of mix)m=Math.max(m,Math.abs(v));const k=0.8/m;for(let i=0;i<n;i++)mix[i]*=k;
   const b=ctx.createBuffer(2,n,sr);b.copyToChannel(mix,0);b.copyToChannel(mix,1);return loopCache[key]=b}
-function stopAll(){if(current){try{current.src.stop()}catch(e){}current.onstop&&current.onstop();current=null}}
+const stopHooks=[];
+function stopAll(){if(current){try{current.src.stop()}catch(e){}current.onstop&&current.onstop();current=null}stopHooks.forEach(fn=>{try{fn()}catch(e){}})}
 async function startLoop(chain,onstop,key){
   stopAll();const buf=await getLoop(key);
   const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;
@@ -945,8 +948,8 @@ function Quiz(root,cfg){const R=$(root);
     q('o').innerHTML='';q('n').hidden=true;q('play').hidden=true;q('next').hidden=true;q('m').textContent='';q('w').textContent='';st.done=false;show()};
   const start=()=>{st={i:0,score:0,cur:null,done:false};q('log').innerHTML='';ask()};q('new').onclick=start;
   R.addEventListener('change',e=>{if(e.target.tagName==='SELECT')start()});start();return{start}}
-document.querySelectorAll('.seg.mode').forEach(sg=>sg.onclick=e=>{const b=e.target.closest('button');if(!b)return;[...sg.children].forEach(x=>x.classList.toggle('on',x===b));const f=sg.dataset.for,tr=b.dataset.m==='train';
-  $(f+'Train').hidden=!tr;$(f+'Ref').hidden=tr;stopAll();if(f==='freq'&&!tr)drawFreq()});
+document.querySelectorAll('.seg.mode').forEach(sg=>sg.onclick=e=>{const b=e.target.closest('button');if(!b)return;[...sg.children].forEach(x=>x.classList.toggle('on',x===b));const f=sg.dataset.for,m=b.dataset.m;
+  const panes={train:'Train',ref:'Ref',rec:'Rec'};Object.entries(panes).forEach(([k,s])=>{const p=$(f+s);if(p)p.hidden=k!==m});stopAll();if(f==='freq'&&m==='ref')drawFreq()});
 
 /* delay trainer */
 const DN=[['1/4 note',1,'× 1'],['1/8 note',0.5,'× 0.5'],['Dotted 1/8 note',0.75,'× 0.75'],['1/16 note',0.25,'× 0.25'],['1/8 triplet',1/3,'× ⅔ ÷ 2 (= ÷ 3)'],['Dotted 1/4 note',1.5,'× 1.5'],['1/2 note',2,'× 2']];
@@ -1157,8 +1160,11 @@ Quiz('freqTrain',{side:`<div class="ctl"><label for="fqType">Question type</labe
 new ResizeObserver(()=>drawEar()).observe($('earSvg'));
 earRound();
 tqSetMode(tqMode);
+/* Bridge for the Recreate tasks (toolkit/recreate.js): shared audio, stop-all and storage. */
+window.MTGToolkit={ac,stopAll,setCurrent(c){stopAll();current=c},isPlaying:tool=>!!current&&current.tool===tool,onStopAll(fn){stopHooks.push(fn)},store};
 route();
 }
 </script>
+<script type="module" src="toolkit/recreate.js"></script>
 </body>
 </html>

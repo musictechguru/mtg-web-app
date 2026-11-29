@@ -6,10 +6,13 @@
   "scripts": {
     "dev": "vite",
     "generate:seo": "node scripts/generate-seo.js",
-    "build": "node scripts/generate-seo.js && vite build",
+    "build": "node scripts/generate-seo.js && node scripts/check-fx-tasks.mjs && node --test tests/toolkit/trainers.test.mjs && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:mobile": "vite build && cap sync"
+    "build:mobile": "node scripts/check-fx-tasks.mjs && node --test tests/toolkit/trainers.test.mjs && vite build && cap sync",
+    "test:toolkit": "node --test \"tests/toolkit/*.test.mjs\"",
+    "check:fx-tasks": "node scripts/check-fx-tasks.mjs",
+    "check:trainers": "node --test tests/toolkit/trainers.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.2",

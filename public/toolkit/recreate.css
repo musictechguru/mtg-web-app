@@ -1,0 +1,106 @@
+/* Effects trainer: "Recreate the sound". Uses the toolkit's colour tokens from student-toolkit.html. */
+
+/* ---------- Plugin panel (Logic-style layout, toolkit look) ---------- */
+.rec-panel {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+.rec-panel-head {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.rec-panel-head b { font-size: 16px; }
+@media (max-width: 899px) { .rec-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 699px) { .rec-panel { grid-template-columns: minmax(0, 1fr); } }
+
+.rec-sec {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  min-width: 0;
+}
+.rec-sec h4 { margin: 0 0 8px; font: 700 14px Inter, sans-serif; color: var(--mute); text-transform: none; }
+.rec-knobs { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-around; }
+.rec-extras { margin-top: 8px; display: grid; gap: 6px; }
+.rec-extra { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+.rec-extra[hidden], .rec-ctl[hidden] { display: none !important; }
+.rec-fields { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 10px; align-items: end; }
+
+.rec-ctl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rec-ctl.locked { opacity: .55; }
+.rec-ctl-knob { align-items: center; text-align: center; width: 96px; }
+.rec-label { font-size: 12px; color: var(--mute); line-height: 1.25; }
+.rec-value { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.25; }
+.rec-ctl-slider input[type=range] { min-height: 44px; }
+.rec-ctl-menu select, .rec-num { min-height: 44px; width: 100%; }
+.rec-ctl-knob .rec-num { width: 96px; }
+.rec-ctl-button { justify-content: flex-end; }
+.rec-ctl-button .tg { width: 100%; }
+
+.rec-knob {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  cursor: ns-resize;
+  outline-offset: 3px;
+  touch-action: none;
+}
+.rec-knob:focus-visible { outline: 3px solid var(--gold); }
+.rec-knob[aria-disabled=true] { cursor: default; }
+.rec-knob svg { width: 100%; height: 100%; display: block; }
+.rec-knob-track { fill: none; stroke: var(--line); stroke-width: 6; stroke-linecap: round; }
+.rec-knob-arc { fill: none; stroke: var(--blue); stroke-width: 6; stroke-linecap: round; }
+.rec-knob-pointer { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+
+.rec-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.rec-chips .chip { min-height: 44px; min-width: 44px; padding: 2px 8px; font-size: 13px; }
+.rec-chips .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.rec-mini { display: flex; gap: 4px; }
+.rec-mini .tg, .rec-ctl-button .tg { min-height: 44px; min-width: 44px; }
+
+/* ---------- Task list and task view ---------- */
+.rec-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.rec-task h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rec-task .badge, .rec-head .badge { margin-left: 0; }
+.rec-ref { margin: 6px 0 2px; font-weight: 600; }
+.rec-view { display: grid; gap: 14px; }
+.rec-back { justify-self: start; }
+.rec-head h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rec-levels { display: flex; flex-wrap: wrap; gap: 6px; }
+.rec-levels .tg { min-height: 44px; }
+.rec-step h4 { margin: 0 0 10px; font: 700 16px Inter, sans-serif; }
+.rec-step .rec-listen { margin: 10px 0 0; }
+.rec-brief { margin: 0 0 12px; max-width: 70ch; }
+.rec-transport { margin-bottom: 12px; }
+.rec-ab { display: flex; align-items: center; gap: 6px; }
+.rec-ab .seg button { min-width: 88px; }
+.rec-ios { margin: 0 0 10px; }
+.rec-msg { min-height: 26px; }
+.rec-hints { margin: 6px 0 0; padding-left: 20px; color: var(--ink); font-weight: 500; }
+.rec-result { display: grid; gap: 12px; margin-top: 6px; }
+.rec-marks td, .rec-marks th { white-space: normal; }
+.rec-mystery { margin: 0; }
+.rec-reveal { background: var(--panel2); }
+.rec-reveal h4 { margin: 0 0 4px; font: 700 15px Inter, sans-serif; color: var(--gold); }
+.rec-reveal p { margin: 0 0 10px; max-width: 75ch; }
+.rec-reveal a { color: var(--gold); }
+.rec-qf:empty { display: none; }
+.rec-qf { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+
+/* ---------- Hear it: the reference clip ---------- */
+.rec-clip-frame { position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+.rec-clip-frame iframe, .rec-clip-frame > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.rec-clip-fallback { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); max-width: 560px; }
+.rec-clip-fallback p { margin: 0; }
+.rec-clip-link { color: var(--gold); font-weight: 600; }
+.rec-clip-soon { margin: 0; }
