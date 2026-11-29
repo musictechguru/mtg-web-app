@@ -52,6 +52,16 @@ test('the Sampler, Effects, Delay and Frequency trainers keep both their modes',
   assert.deepEqual(missingModes(read('public/student-toolkit.html')), []);
 });
 
+test('npm run build and npm run build:mobile run this check before building, so a deploy fails if a trainer goes', () => {
+  const { scripts } = JSON.parse(read('package.json'));
+  for (const name of ['build', 'build:mobile']) {
+    const steps = scripts[name].split('&&').map(s => s.trim());
+    const check = steps.indexOf('node --test tests/toolkit/trainers.test.mjs');
+    assert.ok(check >= 0, `"${name}" doesn't run the trainer check`);
+    assert.ok(check < steps.indexOf('vite build'), `"${name}" runs the trainer check after vite build`);
+  }
+});
+
 test('these checks notice a trainer, a route, an app entry or a mode that has gone', () => {
   const html = read('public/student-toolkit.html');
   const app = read('src/App.jsx');

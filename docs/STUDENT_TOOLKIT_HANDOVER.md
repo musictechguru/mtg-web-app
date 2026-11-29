@@ -29,6 +29,8 @@ None of these trainers may be removed when the toolkit changes. `tests/toolkit/t
 - a trainer goes missing from the app's Studio Trainers list;
 - the Sampler, Effects, Delay or Frequency trainer loses one of its modes.
 
+`npm run build` and `npm run build:mobile` run this test before building, so a deploy that drops a trainer fails. To run it on its own, use `npm run check:trainers`.
+
 Some general points:
 - All audio is synthesised in the browser with the Web Audio API.
 - `?embed=1` hides the toolkit's own sidebar for use inside the app. The URL hash selects the tool.
