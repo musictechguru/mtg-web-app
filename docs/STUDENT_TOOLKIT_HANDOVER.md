@@ -24,6 +24,11 @@ The first toolkit was added on 25 Nov 2026. The Effects trainer's "Recreate the 
   - **Trainer** (a listen-and-name quiz);
   - **Effects rack** (nine effects).
 
+None of these trainers may be removed when the toolkit changes. `tests/toolkit/trainers.test.mjs` fails in any of these cases:
+- a trainer goes missing from the page, its sidebar link or its route;
+- a trainer goes missing from the app's Studio Trainers list;
+- the Sampler, Effects, Delay or Frequency trainer loses one of its modes.
+
 Some general points:
 - All audio is synthesised in the browser with the Web Audio API.
 - `?embed=1` hides the toolkit's own sidebar for use inside the app. The URL hash selects the tool.
